@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orange Calculator</title>
+<style>
+  :root{--orange:#f97316;--bg:#0b0b0b;--panel:#1a1a1a;--text:#fff}
+  *{box-sizing:border-box} body{margin:0;display:grid;place-items:center;min-height:100vh;background:var(--bg);font:16px system-ui, Arial}
+  .calc{background:var(--panel);padding:14px;border-radius:16px;border:1px solid #2a2a2a;box-shadow:0 10px 30px #0008;width:320px}
+  .screen{height:64px;background:#111;border:1px solid #2a2a2a;border-radius:12px;margin-bottom:10px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+  .expr{color:#bbb;font-size:12px;line-height:1}
+  .out{color:var(--text);font-size:26px;line-height:1.2;word-wrap:break-word;text-align:right}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  button{appearance:none;border:0;padding:14px;border-radius:12px;font-weight:700;cursor:pointer;background:#222;color:#fff}
+  button.op{background:var(--orange);color:#111}
+  button.eq{background:#fff;color:#111}
+  button:active{transform:scale(.98)}
+  .span-2{grid-column:span 2}
+</style>
+</head>
+<body>
+  <div class="calc" role="application" aria-label="Basic orange calculator">
+    <div class="screen" aria-live="polite">
+      <div class="expr" id="expr"></div>
+      <div class="out" id="out">0</div>
+    </div>
+    <div class="grid">
+      <button class="op" data-k="C">C</button>
+      <button class="op" data-k="DEL">DEL</button>
+      <button class="op" data-k="%">%</button>
+      <button class="op" data-k="/">÷</button>
+
+      <button data-k="7">7</button>
+      <button data-k="8">8</button>
+      <button data-k="9">9</button>
+      <button class="op" data-k="*">×</button>
+
+      <button data-k="4">4</button>
+      <button data-k="5">5</button>
+      <button data-k="6">6</button>
+      <button class="op" data-k="-">−</button>
+
+      <button data-k="1">1</button>
+      <button data-k="2">2</button>
+      <button data-k="3">3</button>
+      <button class="op" data-k="+">+</button>
+
+      <button class="span-2" data-k="0">0</button>
+      <button data-k=".">.</button>
+      <button class="eq" data-k="=">=</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const out = document.getElementById('out');
+  const expr = document.getElementById('expr');
+  let cur = '0'; let lastOp = ''; let stored = null;
+
+  function print(){ out.textContent = cur; expr.textContent = (stored!==null? stored+' '+lastOp+' ': '') }
+  function inputDigit(d){ if(cur==='0' && d!==' .'){} cur = (cur==='0'&&d!=='.')? d : (cur+''+d); }
+  function inputDot(){ if(!cur.includes('.')) cur += '.'; }
+  function clearAll(){ cur='0'; lastOp=''; stored=null; }
+  function del(){ cur = cur.length>1? cur.slice(0,-1) : '0'; }
+  function toNum(x){ return Number(x); }
+  function operate(op){
+    if(lastOp && stored!==null){
+      const a = stored, b = toNum(cur);
+      stored = calc(a, lastOp, b);
+      cur = '0';
+      lastOp = op;
+    } else {
+      stored = toNum(cur); cur='0'; lastOp=op;
+    }
+  }
+  function percent(){ cur = String(toNum(cur)/100); }
+  function calc(a,op,b){
+    if(op==='+') return a+b; if(op==='-') return a-b; if(op==='*') return a*b; if(op==='/') return b===0? NaN : a/b; return b;
+  }
+  function equals(){ if(lastOp && stored!==null){ cur = String(calc(stored,lastOp,toNum(cur))); stored=null; lastOp=''; } }
+
+  function press(k){
+    if(/^[0-9]$/.test(k)) inputDigit(k);
+    else if(k==='.') inputDot();
+    else if(k==='C') clearAll();
+    else if(k==='DEL') del();
+    else if(k==='%') percent();
+    else if(['+','-','*','/'].includes(k)) operate(k);
+    else if(k==='=') equals();
+    
+    print();
+  }
+
+  document.addEventListener('click', (e)=>{
+    const b = e.target.closest('button[data-k]'); if(!b) return;
+    press(b.dataset.k);
+  });
+  document.addEventListener('keydown', (e)=>{
+    const map = {Enter:'=', Backspace:'DEL', Delete:'C'};
+    const k = map[e.key] || e.key;
+    if(/^([0-9]|\.|\+|\-|\*|\/|=)$/.test(k) || ['C','DEL','%'].includes(k)){
+      e.preventDefault(); press(k);
+    }
+  });
+
+  print();
+})();
+</script>
+</body>
+</html>
